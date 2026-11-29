@@ -1,16 +1,28 @@
 "use client";
 
+import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useModulesStore } from "../../../store/modulesStore";
+import * as client from "../../client";
 import Module from "./Module";
 import Lesson from "./Lesson";
 import ModulesControls from "./ModulesControls";
 
 export default function Modules() {
   const { cid } = useParams();
-  const modules = useModulesStore((state) => state.modules).filter(
-    (module) => module.course === cid,
-  );
+  const courseId = String(cid);
+  const modules = useModulesStore((state) => state.modules);
+  const setModules = useModulesStore((state) => state.setModules);
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setModules(await client.findModulesForCourse(courseId));
+      } catch {
+        setModules([]);
+      }
+    };
+    load();
+  }, [courseId, setModules]);
   return (
     <div>
       <ModulesControls />

@@ -1,12 +1,13 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import "@/app/labs/lab2/tailwind/utilities.css";
 import Breadcrumb from "./Breadcrumb";
 import CourseNavigation from "./Navigation";
 import { useCoursesStore } from "../../store/coursesStore";
+import * as client from "../client";
 
 export default function CoursesLayout({
   children,
@@ -14,7 +15,22 @@ export default function CoursesLayout({
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
   const courses = useCoursesStore((state) => state.courses);
+  const setCourses = useCoursesStore((state) => state.setCourses);
   const course = courses.find((c) => c._id === courseId);
+  const known = courses.some((c) => c._id === courseId);
+  useEffect(() => {
+    if (known) {
+      return;
+    }
+    const load = async () => {
+      try {
+        setCourses(await client.fetchAllCourses());
+      } catch {
+        return;
+      }
+    };
+    load();
+  }, [known, setCourses]);
   const [showCourseNav, setShowCourseNav] = useState(true);
   return (
     <div id="wd-courses">

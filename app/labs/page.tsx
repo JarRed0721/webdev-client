@@ -8,6 +8,17 @@ export default function Labs() {
       <a id="wd-github" href="https://github.com/JarRed0721/webdev-client">
         GitHub Repository
       </a>
+      <br />
+      <a
+        id="wd-server-github"
+        href="https://github.com/JarRed0721/webdev-server"
+      >
+        Server GitHub Repository
+      </a>
+      <br />
+      <a id="wd-server-url" href={process.env.NEXT_PUBLIC_HTTP_SERVER}>
+        Deployed Server
+      </a>
       <ul>
         <li>
           <Link href="/labs/lab1">Lab 1: HTML Examples</Link>

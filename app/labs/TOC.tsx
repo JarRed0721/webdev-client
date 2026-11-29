@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/labs/lab2", id: "wd-lab2-link", label: "Lab 2", match: (p: string) => p.startsWith("/labs/lab2") },
   { href: "/labs/lab3", id: "wd-lab3-link", label: "Lab 3", match: (p: string) => p.startsWith("/labs/lab3") },
   { href: "/labs/lab4", id: "wd-lab4-link", label: "Lab 4", match: (p: string) => p.startsWith("/labs/lab4") },
+  { href: "/labs/lab5", id: "wd-lab5-link", label: "Lab 5", match: (p: string) => p.startsWith("/labs/lab5") },
   { href: "/dashboard", id: "wd-kambaz-link", label: "Kambaz", match: () => false },
 ] as const;
 
@@ -28,6 +29,19 @@ export default function TOC() {
       <p>
         <a id="wd-github" href="https://github.com/JarRed0721/webdev-client">
           GitHub Repository
+        </a>
+      </p>
+      <p>
+        <a
+          id="wd-server-github"
+          href="https://github.com/JarRed0721/webdev-server"
+        >
+          Server GitHub Repository
+        </a>
+      </p>
+      <p>
+        <a id="wd-server-url" href={process.env.NEXT_PUBLIC_HTTP_SERVER}>
+          Deployed Server
         </a>
       </p>
       <p>&quot;Neither knowledge nor people are inherently noble — but knowledge is what makes people noble.&quot;</p>

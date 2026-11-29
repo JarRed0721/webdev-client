@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import * as client from "../../client";
 import ModuleControlButtons from "./ModuleControlButtons";
 import { useModulesStore, type CourseModule } from "../../../store/modulesStore";
 
@@ -10,6 +11,12 @@ export default function Module({
   children?: ReactNode;
 }) {
   const updateModule = useModulesStore((state) => state.updateModule);
+  const onUpdateModule = async () => {
+    const { editing, ...rest } = module;
+    void editing;
+    const saved = await client.updateModule(rest);
+    updateModule(saved);
+  };
   return (
     <li className="wd-module mb-5 overflow-hidden border border-neutral-400 p-0">
       <div className="wd-title flex items-center justify-between bg-neutral-200 p-3 font-semibold">
@@ -20,7 +27,7 @@ export default function Module({
             onChange={(e) => updateModule({ ...module, name: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                updateModule({ ...module, editing: false });
+                onUpdateModule();
               }
             }}
           />
