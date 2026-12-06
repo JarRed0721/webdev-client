@@ -1,20 +1,55 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 import "@/app/labs/lab2/tailwind/utilities.css";
-import * as db from "../../../../database";
+import * as client from "../../../client";
+import type { Assignment } from "../../../client";
 
 const label = "mb-1 block text-sm font-semibold";
 const field =
   "w-full rounded border border-neutral-300 bg-white px-3 py-1.5 text-sm";
 const checkRow = "flex items-center gap-2 text-sm";
 
-export default async function AssignmentEditor({
-  params,
-}: {
-  params: Promise<{ cid: string; aid: string }>;
-}) {
-  const { cid, aid } = await params;
-  const assignment = db.assignments.find((a) => a._id === aid);
+export default function AssignmentEditor() {
+  const params = useParams<{ cid: string; aid: string }>();
+  const cid = String(params.cid);
+  const aid = String(params.aid);
+  const isNew = aid === "new";
+  const router = useRouter();
   const list = `/courses/${cid}/assignments`;
+  const [assignment, setAssignment] = useState<Partial<Assignment>>({
+    title: "New Assignment",
+    description: "",
+    points: 100,
+    due: "",
+    available: "",
+    until: "",
+  });
+  const [loaded, setLoaded] = useState(isNew);
+  useEffect(() => {
+    if (isNew) return;
+    const load = async () => {
+      try {
+        setAssignment(await client.findAssignmentById(aid));
+      } finally {
+        setLoaded(true);
+      }
+    };
+    load();
+  }, [aid, isNew]);
+  const save = async () => {
+    if (isNew) {
+      await client.createAssignmentForCourse(cid, assignment);
+    } else {
+      await client.updateAssignment({ ...assignment, _id: aid });
+    }
+    router.push(list);
+  };
+  const set = (key: keyof Assignment, value: string | number) =>
+    setAssignment({ ...assignment, [key]: value });
+  if (!loaded) return null;
   return (
     <div id="wd-assignments-editor" key={aid} className="max-w-2xl">
       <div className="mb-4">
@@ -23,7 +58,8 @@ export default async function AssignmentEditor({
         </label>
         <input
           id="wd-name"
-          defaultValue={assignment?.title ?? ""}
+          value={assignment.title ?? ""}
+          onChange={(e) => set("title", e.target.value)}
           className={field}
         />
       </div>
@@ -34,7 +70,8 @@ export default async function AssignmentEditor({
         <textarea
           id="wd-description"
           rows={4}
-          defaultValue={assignment?.description ?? ""}
+          value={assignment.description ?? ""}
+          onChange={(e) => set("description", e.target.value)}
           className={field}
         />
       </div>
@@ -45,7 +82,9 @@ export default async function AssignmentEditor({
         </label>
         <input
           id="wd-points"
-          defaultValue={assignment?.points ?? 100}
+          type="number"
+          value={assignment.points ?? 0}
+          onChange={(e) => set("points", Number(e.target.value))}
           className={field}
         />
 
@@ -112,7 +151,8 @@ export default async function AssignmentEditor({
           <input
             type="date"
             id="wd-due-date"
-            defaultValue={assignment?.due}
+            value={assignment.due ?? ""}
+            onChange={(e) => set("due", e.target.value)}
             className={`${field} mb-3`}
           />
           <div className="flex gap-3">
@@ -123,7 +163,8 @@ export default async function AssignmentEditor({
               <input
                 type="date"
                 id="wd-available-from"
-                defaultValue={assignment?.available}
+                value={assignment.available ?? ""}
+                onChange={(e) => set("available", e.target.value)}
                 className={field}
               />
             </div>
@@ -134,7 +175,8 @@ export default async function AssignmentEditor({
               <input
                 type="date"
                 id="wd-available-until"
-                defaultValue={assignment?.due}
+                value={assignment.until ?? assignment.due ?? ""}
+                onChange={(e) => set("until", e.target.value)}
                 className={field}
               />
             </div>
@@ -151,13 +193,14 @@ export default async function AssignmentEditor({
         >
           Cancel
         </Link>
-        <Link
-          href={list}
+        <button
+          type="button"
           id="wd-save"
+          onClick={save}
           className="rounded border border-red-600 bg-red-600 px-4 py-1.5 text-sm font-medium text-white no-underline"
         >
           Save
-        </Link>
+        </button>
       </div>
     </div>
   );

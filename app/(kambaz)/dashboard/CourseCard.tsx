@@ -1,16 +1,37 @@
 import Link from "next/link";
 import Image from "next/image";
+import * as coursesClient from "../courses/client";
+import { useAccountContext } from "../account/AccountContext";
 import type { Course } from "../store/coursesStore";
 
 export default function CourseCard({
   course,
+  enrolledIds,
+  onChange,
   onEdit,
   onDelete,
 }: {
   course: Course;
+  enrolledIds: string[];
+  onChange: () => Promise<void>;
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { currentUser } = useAccountContext();
+  const enrolled = currentUser ? enrolledIds.includes(course._id) : null;
+
+  const onEnroll = async () => {
+    if (!currentUser || enrolled) return;
+    await coursesClient.enrollIntoCourse(currentUser._id, course._id);
+    await onChange();
+  };
+
+  const onUnenroll = async () => {
+    if (!currentUser || !enrolled) return;
+    await coursesClient.unenrollFromCourse(currentUser._id, course._id);
+    await onChange();
+  };
+
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded border border-neutral-300 bg-white shadow-md">
       <Link
@@ -18,7 +39,7 @@ export default function CourseCard({
         className="wd-dashboard-course-link block text-neutral-900 no-underline"
       >
         <Image
-          src={course.image}
+          src={course.image || "/images/reactjs.jpg"}
           width={300}
           height={160}
           alt={course.name}
@@ -59,6 +80,25 @@ export default function CourseCard({
           >
             Delete
           </button>
+          {enrolled !== null && (
+            <button
+              type="button"
+              id="wd-enrollment-click"
+              className={`ms-2 inline-flex items-center justify-center rounded px-3 py-2 text-white ${
+                enrolled ? "bg-red-700" : "bg-green-600"
+              }`}
+              onClick={(event) => {
+                event.preventDefault();
+                if (enrolled) {
+                  onUnenroll();
+                } else {
+                  onEnroll();
+                }
+              }}
+            >
+              {enrolled ? "Unenroll" : "Enroll"}
+            </button>
+          )}
         </div>
       </Link>
     </div>

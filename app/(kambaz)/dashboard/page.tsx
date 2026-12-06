@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "@/app/labs/lab2/tailwind/utilities.css";
 import * as client from "../courses/client";
 import CourseCard from "./CourseCard";
@@ -14,40 +14,61 @@ import {
 const field =
   "mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5";
 
+const loadDashboard = async (userId?: string) => {
+  let all: Course[] = [];
+  let ids: string[] = [];
+  try {
+    all = await client.fetchAllCourses();
+  } catch {
+    all = [];
+  }
+  if (userId) {
+    try {
+      const mine = await client.findMyCourses(userId);
+      ids = mine.map((item) => item._id);
+    } catch {
+      ids = [];
+    }
+  }
+  return { all, ids };
+};
+
 export default function Dashboard() {
   const courses = useCoursesStore((state) => state.courses);
   const setCourses = useCoursesStore((state) => state.setCourses);
-  const addCourse = useCoursesStore((state) => state.addCourse);
-  const updateCourse = useCoursesStore((state) => state.updateCourse);
-  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
   const [course, setCourse] = useState<Course>(emptyCourse);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const { currentUser } = useAccountContext();
   const userId = currentUser?._id;
+
+  const reload = useCallback(async () => {
+    const { all, ids } = await loadDashboard(userId);
+    setCourses(all);
+    setEnrolledIds(ids);
+  }, [userId, setCourses]);
+
   useEffect(() => {
     const load = async () => {
-      try {
-        setCourses(
-          userId
-            ? await client.findCoursesForUser(userId)
-            : await client.fetchAllCourses(),
-        );
-      } catch {
-        setCourses([]);
-      }
+      const { all, ids } = await loadDashboard(userId);
+      setCourses(all);
+      setEnrolledIds(ids);
     };
     load();
   }, [userId, setCourses]);
+
   const onAddCourse = async () => {
-    const newCourse = await client.createCourse({ ...course, userId });
-    addCourse(newCourse);
+    const { _id, ...newCourse } = course;
+    void _id;
+    await client.createCourse({ ...newCourse, userId });
+    await reload();
   };
   const onUpdateCourse = async () => {
-    const saved = await client.updateCourse(course);
-    updateCourse(saved);
+    await client.updateCourse(course);
+    await reload();
   };
   const onDeleteCourse = async (courseId: string) => {
     await client.deleteCourse(courseId);
-    deleteCourse(courseId);
+    await reload();
   };
   const visibleCourses = courses;
 
@@ -90,7 +111,7 @@ export default function Dashboard() {
       <input
         type="date"
         className={field}
-        value={course.startDate}
+        value={String(course.startDate ?? "").slice(0, 10)}
         onChange={(e) => setCourse({ ...course, startDate: e.target.value })}
         id="wd-course-start-date"
       />
@@ -113,6 +134,8 @@ export default function Dashboard() {
           <CourseCard
             key={c._id}
             course={c}
+            enrolledIds={enrolledIds}
+            onChange={reload}
             onEdit={() => setCourse(c)}
             onDelete={() => onDeleteCourse(c._id)}
           />

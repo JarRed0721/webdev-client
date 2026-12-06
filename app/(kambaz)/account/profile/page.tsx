@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import "@/app/labs/lab2/tailwind/utilities.css";
 import { useAccountContext, type User } from "../AccountContext";
+import * as client from "../client";
 
 const input = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
 
@@ -20,9 +21,20 @@ export default function Profile() {
 
   const profile = draft ?? currentUser;
 
-  const signout = () => {
-    setCurrentUser(null);
-    router.push("/account/signin");
+  const updateProfile = async () => {
+    if (!profile) return;
+    const saved = await client.updateUser(profile);
+    setCurrentUser(saved);
+    setProfile(null);
+  };
+
+  const signout = async () => {
+    try {
+      await client.signout();
+    } finally {
+      setCurrentUser(null);
+      router.push("/account/signin");
+    }
   };
 
   if (!currentUser || !profile) return null;
@@ -41,7 +53,7 @@ export default function Profile() {
         placeholder="password"
         type="password"
         className={`wd-password ${input}`}
-        value={profile.password}
+        value={profile.password ?? ""}
         onChange={(e) => setProfile({ ...profile, password: e.target.value })}
       />
       <input
@@ -63,7 +75,7 @@ export default function Profile() {
         placeholder="email"
         type="email"
         className={input}
-        value={profile.email}
+        value={profile.email ?? ""}
         onChange={(e) => setProfile({ ...profile, email: e.target.value })}
       />
       <select
@@ -77,6 +89,14 @@ export default function Profile() {
         <option value="FACULTY">Faculty</option>
         <option value="STUDENT">Student</option>
       </select>
+      <button
+        type="button"
+        onClick={updateProfile}
+        id="wd-update-profile-btn"
+        className="mb-2 block w-full rounded bg-blue-600 px-3 py-2 text-center text-white"
+      >
+        Update
+      </button>
       <button
         type="button"
         onClick={signout}

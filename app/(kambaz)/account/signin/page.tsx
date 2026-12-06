@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "@/app/labs/lab2/tailwind/utilities.css";
-import * as db from "../../database";
+import * as client from "../client";
 import { useAccountContext } from "../AccountContext";
 
 const input = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
@@ -17,15 +17,17 @@ export default function Signin() {
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
-  const signin = () => {
-    const user = db.users.find(
-      (u) =>
-        u.username === credentials.username &&
-        u.password === credentials.password,
-    );
-    if (!user) return;
-    setCurrentUser(user);
-    router.push("/dashboard");
+  const [error, setError] = useState<string | null>(null);
+
+  const signin = async () => {
+    try {
+      const user = await client.signin(credentials);
+      if (!user) return;
+      setCurrentUser(user);
+      router.push("/dashboard");
+    } catch {
+      setError("Unable to login. Try again later.");
+    }
   };
 
   return (
@@ -50,6 +52,11 @@ export default function Signin() {
           setCredentials({ ...credentials, password: e.target.value })
         }
       />
+      {error && (
+        <div id="wd-signin-error" className="mb-2 text-red-600">
+          {error}
+        </div>
+      )}
       <button
         type="button"
         onClick={signin}

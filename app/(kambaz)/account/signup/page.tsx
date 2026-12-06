@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "@/app/labs/lab2/tailwind/utilities.css";
 import { useAccountContext } from "../AccountContext";
+import * as client from "../client";
 
 const input = "mb-2 w-full rounded border border-neutral-300 px-3 py-2";
 
@@ -14,22 +15,17 @@ export default function Signup() {
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
-  const signup = () => {
+  const [error, setError] = useState<string | null>(null);
+
+  const signup = async () => {
     if (!username || !password) return;
-    setCurrentUser({
-      _id: crypto.randomUUID(),
-      username,
-      password,
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-    });
-    router.push("/account/profile");
+    try {
+      const user = await client.signup({ username, password });
+      setCurrentUser(user);
+      router.push("/account/profile");
+    } catch {
+      setError("Username already taken");
+    }
   };
 
   return (
@@ -50,6 +46,11 @@ export default function Signup() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
+      {error && (
+        <div id="wd-signup-error" className="mb-2 text-red-600">
+          {error}
+        </div>
+      )}
       <button
         type="button"
         onClick={signup}
